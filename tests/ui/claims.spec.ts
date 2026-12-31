@@ -106,6 +106,7 @@ test("claim item on own list", async ({ page: ownerPage, userData: owner, additi
         const createItemPage = await ownerListPage.createItem();
         await createItemPage.getForm().then((f) => f.fillName(randomString()));
         await createItemPage.create();
+        await ownerListPage.waitForNavigate();
     });
 
     const listPage = new ListPage(ownerPage, { name: owner.name });
