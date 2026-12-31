@@ -32,7 +32,15 @@
             };
         }}
     >
-        <ItemForm buttonText={$t("general.save")} item={data.item} lists={data.lists} {saving} userId={data.user.id} />
+        <ItemForm
+            buttonText={$t("general.save")}
+            item={data.item}
+            lists={data.lists}
+            {saving}
+            tagSuggestions={data.tagSuggestions}
+            tags={data.item.tags}
+            userId={data.user.id}
+        />
     </form>
 {/if}
 

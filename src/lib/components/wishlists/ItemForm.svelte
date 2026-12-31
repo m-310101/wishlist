@@ -9,6 +9,7 @@
     import { goto } from "$app/navigation";
     import MarkdownEditor from "../MarkdownEditor.svelte";
     import FileUpload from "../FileUpload.svelte";
+    import TagInput from "./TagInput.svelte";
     import { toaster } from "../toaster";
 
     interface ListProps extends Pick<List, "id" | "name" | "public"> {
@@ -30,12 +31,23 @@
             usersLists: ListProps[];
             managedLists: ListProps[];
         };
+        tags?: string[];
+        tagSuggestions?: string[];
         currentList?: string;
         buttonText: string;
         saving: boolean;
     }
 
-    let { userId, item = $bindable(), buttonText, lists: otherLists, currentList, saving = false }: Props = $props();
+    let {
+        userId,
+        item = $bindable(),
+        buttonText,
+        lists: otherLists,
+        tags = $bindable([]),
+        tagSuggestions = [],
+        currentList,
+        saving = false
+    }: Props = $props();
     const t = getFormatter();
 
     let productData = $state(item);
@@ -317,6 +329,13 @@
             <span>{$t("wishes.most-wanted")}</span>
         </label>
         <span class="subtext">{$t("wishes.most-wanted-description")}</span>
+    </div>
+
+    <div class="col-span-full">
+        <TagInput suggestions={tagSuggestions} bind:tags />
+        {#if form?.errors?.tags}
+            <p class="text-invalid">{form.errors.tags[0]}</p>
+        {/if}
     </div>
 
     <label class="label col-span-full" for="note">

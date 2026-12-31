@@ -1,6 +1,8 @@
-import type { Item, ItemPrice, SystemUser, User } from "$lib/generated/prisma/client";
+import type { Item, ItemPrice, SystemUser, Tag, User } from "$lib/generated/prisma/client";
 
 type MinimalUser = Pick<User, "id" | "name">;
+
+export type TagDTO = Pick<Tag, "id" | "name">;
 
 interface UserWithGroups extends MinimalUser {
     groups: string[];
@@ -47,6 +49,7 @@ interface ListItem {
 export interface ItemOnListDTO extends Item, ListItem {
     itemPrice: ItemPrice | null;
     user: MinimalUser;
+    tags: TagDTO[];
     listCount: number;
     readonly claimedQuantity: number;
     readonly remainingQuantity: number;

@@ -3,6 +3,7 @@ import { init, meterLabel } from "$lib/zxcvbn";
 import { getConfig } from "./config";
 import { getFormatter } from "./i18n";
 import { getLocale } from "$lib/server/i18n";
+import { MAX_TAG_LENGTH, MAX_TAGS_PER_ITEM, uniqueTagNames } from "$lib/tags";
 
 export const loadLocale = async (locale_: string) => {
     try {
@@ -147,6 +148,12 @@ export const getItemCreateSchema = async () => {
         image: z.instanceof(File).optional(),
         mostWanted: z.coerce.boolean().default(false),
         note: z.string().optional(),
+        // Empty fields are not submitted, so a missing value means the item has no tags
+        tags: z
+            .union([z.string(), z.array(z.string())])
+            .default([])
+            .transform((v) => uniqueTagNames([v].flat()))
+            .pipe(z.array(z.string().max(MAX_TAG_LENGTH)).max(MAX_TAGS_PER_ITEM)),
         lists: z
             .union([z.string(), z.tuple([z.string()], z.string())], {
                 error: $t("errors.an-item-must-be-added-to-at-least-one-list")

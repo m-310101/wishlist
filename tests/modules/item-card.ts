@@ -14,6 +14,7 @@ export class ItemCard {
     private readonly quantityDesired: Locator;
     private readonly quantityClaimed: Locator;
     private readonly addedBy: Locator;
+    private readonly tags: Locator;
     private readonly notes: Locator;
     private readonly editButton: Locator;
     private readonly deleteButton: Locator;
@@ -31,6 +32,7 @@ export class ItemCard {
         this.quantityDesired = card.getByTestId("quantity-desired");
         this.quantityClaimed = card.getByTestId("quantity-claimed");
         this.addedBy = card.getByTestId("added-by");
+        this.tags = card.getByTestId("tags").getByRole("listitem");
         this.notes = card.getByTestId("notes");
         this.editButton = card.getByRole("button", { name: "Edit" });
         this.deleteButton = card.getByRole("button", { name: "Delete" });
@@ -98,6 +100,20 @@ export class ItemCard {
     async assertAddedBy(addedBy: string) {
         await expect(this.addedBy).toHaveText(`Added by ${addedBy}`);
         return this;
+    }
+
+    async assertTags(...tags: string[]) {
+        await expect(this.tags).toHaveText(tags);
+        return this;
+    }
+
+    async assertNoTags() {
+        await expect(this.tags).toHaveCount(0);
+        return this;
+    }
+
+    async open() {
+        await this.name.click();
     }
 
     async assertNotes(notes: string) {

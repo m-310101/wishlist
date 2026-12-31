@@ -1,5 +1,21 @@
 import type { Prisma } from "$lib/generated/prisma/client";
 
+export const itemTagSelection = {
+    select: {
+        tag: {
+            select: {
+                id: true,
+                name: true
+            }
+        }
+    },
+    orderBy: {
+        tag: {
+            normalizedName: "asc"
+        }
+    }
+} satisfies Prisma.Item$tagsArgs;
+
 export const getItemInclusions = (listId?: string) => {
     return {
         lists: {
@@ -60,6 +76,7 @@ export const getItemInclusions = (listId?: string) => {
             }
         },
         itemPrice: true,
+        tags: itemTagSelection,
         _count: {
             select: {
                 lists: true

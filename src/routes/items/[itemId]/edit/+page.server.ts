@@ -7,9 +7,10 @@ import { itemEmitter } from "$lib/server/events/emitters";
 import { getMinorUnits } from "$lib/price-formatter";
 import { getFormatter, getLocale } from "$lib/server/i18n";
 import { ItemEvent } from "$lib/events";
-import { getItemInclusions } from "$lib/server/items";
+import { getItemInclusions, itemTagSelection } from "$lib/server/items";
 import { getAvailableLists, getNextDisplayOrderForLists } from "$lib/server/list";
 import { requireLogin } from "$lib/server/auth";
+import { getOrCreateTags, getTagSuggestions } from "$lib/server/tags";
 import { extractFormData, getItemUpdateSchema } from "$lib/server/validations";
 import z from "zod";
 import type { List, Prisma } from "$lib/generated/prisma/client";
@@ -29,6 +30,7 @@ export const load: PageServerLoad = async ({ params }) => {
         },
         include: {
             itemPrice: true,
+            tags: itemTagSelection,
             user: {
                 select: {
                     id: true,
@@ -66,6 +68,7 @@ export const load: PageServerLoad = async ({ params }) => {
         user,
         item: {
             ...item,
+            tags: item.tags.map(({ tag }) => tag.name),
             lists: item.lists.map(({ list, addedById }) => ({
                 id: list.id,
                 canModify:
@@ -74,7 +77,8 @@ export const load: PageServerLoad = async ({ params }) => {
                     list.managers.find(({ userId }) => userId === user.id) !== undefined
             }))
         },
-        lists
+        lists,
+        tagSuggestions: await getTagSuggestions(item.userId, user.id)
     };
 };
 
@@ -89,7 +93,7 @@ export const actions: Actions = {
         if (!form.success) {
             return fail(400, { errors: z.flattenError(form.error).fieldErrors });
         }
-        const { url, imageUrl, image, name, price, currency, quantity, note, lists, mostWanted } = form.data;
+        const { url, imageUrl, image, name, price, currency, quantity, note, tags, lists, mostWanted } = form.data;
 
         const item = await client.item.findUniqueOrThrow({
             include: {
@@ -152,6 +156,8 @@ export const actions: Actions = {
             return fail(400, { errors: { lists: [$t("errors.an-item-must-be-added-to-at-least-one-list")] } });
         }
 
+        const tagIds = await getOrCreateTags(item.userId, tags);
+
         const updatedItem = await client.item.update({
             where: {
                 id: parseInt(params.itemId)
@@ -164,6 +170,24 @@ export const actions: Actions = {
                 itemPriceId,
                 quantity,
                 mostWanted,
+                tags: {
+                    deleteMany: {
+                        tagId: {
+                            notIn: tagIds
+                        }
+                    },
+                    connectOrCreate: tagIds.map((tagId) => ({
+                        where: {
+                            itemId_tagId: {
+                                itemId: item.id,
+                                tagId
+                            }
+                        },
+                        create: {
+                            tagId
+                        }
+                    }))
+                },
                 lists: listsToUpdate
             },
             include: getItemInclusions()

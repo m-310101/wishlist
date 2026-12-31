@@ -3,10 +3,11 @@
 
     interface Props {
         reordering: boolean;
+        disabled?: boolean;
         onFinalize: VoidFunction;
     }
 
-    let { reordering = $bindable(), onFinalize }: Props = $props();
+    let { reordering = $bindable(), disabled = false, onFinalize }: Props = $props();
     const t = getFormatter();
 </script>
 
@@ -17,7 +18,12 @@
             <span>{$t("wishes.finish")}</span>
         </button>
     {:else}
-        <button class="preset-filled-primary-500 chip" onclick={() => (reordering = true)}>
+        <button
+            class="preset-filled-primary-500 chip"
+            {disabled}
+            onclick={() => (reordering = true)}
+            title={disabled ? $t("wishes.reorder-disabled") : undefined}
+        >
             <iconify-icon icon="ion:reorder-four"></iconify-icon>
             <span>{$t("wishes.reorder")}</span>
         </button>

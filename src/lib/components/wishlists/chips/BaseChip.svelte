@@ -44,6 +44,8 @@
                     opts.push(option);
                 }
             }
+            // None of the selected values may be available anymore
+            if (opts.length === 0) opts.push(defaultOption);
             pendingSelectedOptions = opts;
             selectedOptions = opts;
         } else if (filter) {
@@ -60,6 +62,7 @@
             }
         } else {
             selectedOptions = [defaultOption];
+            pendingSelectedOptions = [defaultOption];
         }
     });
 
@@ -78,7 +81,8 @@
                 pendingSelectedOptions.push(option);
             }
         } else {
-            pendingSelectedOptions = pendingSelectedOptions.filter((opt) => opt.value !== option.value);
+            const remaining = pendingSelectedOptions.filter((opt) => opt.value !== option.value);
+            pendingSelectedOptions = remaining.length > 0 ? remaining : [defaultOption];
         }
     };
     const handleApply = (option?: Option) => {

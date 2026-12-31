@@ -50,6 +50,7 @@
 <script lang="ts">
     import type { User } from "$lib/generated/prisma/client";
     import { goto } from "$app/navigation";
+    import { page } from "$app/state";
     import type { ItemOnListDTO } from "$lib/dtos/item-dto";
     import type { ClassValue } from "svelte/elements";
     import type { MessageFormatter } from "$lib/server/i18n";
@@ -81,7 +82,9 @@
     const id = $props.id();
 
     function launchDrawer() {
-        goto(`?item-id=${item.id}`, { replaceState: true, noScroll: true });
+        const url = new URL(page.url);
+        url.searchParams.set("item-id", item.id.toString());
+        goto(url, { replaceState: true, noScroll: true });
     }
 
     const ItemCard = $derived(isTileView ? GridItemCard : ListItemCard);

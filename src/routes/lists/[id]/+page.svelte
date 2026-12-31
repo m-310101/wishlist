@@ -10,6 +10,8 @@
     import { crossfade } from "svelte/transition";
     import { isInstalled } from "$lib/stores/is-installed";
     import empty from "$lib/assets/no_wishes.svg";
+    import ItemSearch from "$lib/components/wishlists/ItemSearch.svelte";
+    import TagFilterChip from "$lib/components/wishlists/chips/TagFilterChip.svelte";
     import SortBy from "$lib/components/wishlists/chips/SortBy.svelte";
     import { hash, hashItems, viewedItems } from "$lib/stores/viewed-items";
     import { getListViewPreference, initListViewPreference } from "$lib/stores/list-view-preference.svelte";
@@ -21,12 +23,13 @@
     import ListViewModeChip from "$lib/components/wishlists/chips/ListViewModeChip.svelte";
     import type { ItemOnListDTO } from "$lib/dtos/item-dto";
     import { ItemCreateHandler, ItemDeleteHandler, ItemsUpdateHandler, ItemUpdateHandler } from "$lib/events";
-    import { getFormatter } from "$lib/i18n";
+    import { defaultLang, getFormatter, getLocale } from "$lib/i18n";
     import Markdown from "$lib/components/Markdown.svelte";
     import ListStatistics from "$lib/components/wishlists/ListStatistics.svelte";
     import type { ActionReturn } from "svelte/action";
     import { toaster } from "$lib/components/toaster";
     import { itemSorter } from "$lib/comparators";
+    import { collectTags, filterItems, getSelectedTagIds } from "$lib/tags";
 
     const { data }: PageProps = $props();
     const t = getFormatter();
@@ -37,6 +40,12 @@
     let publicListUrl: URL | undefined = $state();
     let approvals = $derived(allItems.filter((item) => !item.approved));
     let items = $derived(allItems.filter((item) => item.approved));
+    let search = $state("");
+    let availableTags = $derived(collectTags(items, getLocale() || defaultLang.code));
+    let selectedTagIds = $derived(getSelectedTagIds(page.url.searchParams, availableTags));
+    // Reordering saves the position of every item, so it needs the full list
+    let isFiltered = $derived(selectedTagIds.length > 0 || search.trim() !== "");
+    let visibleItems = $derived(filterItems(items, selectedTagIds, search));
     let listName = $derived.by(() => {
         if (data.list.name) {
             return data.list.name;
@@ -280,13 +289,19 @@
             <ClaimFilterChip />
         {/if}
         <SortBy />
+        {#if !reordering && items.length > 0}
+            {#if availableTags.length > 0}
+                <TagFilterChip tags={availableTags} />
+            {/if}
+            <ItemSearch bind:search />
+        {/if}
     </div>
     <div class="flex flex-row flex-wrap items-end gap-2">
         {#if !reordering}
             <ListViewModeChip {isTileView} />
         {/if}
         {#if data.list.owner.isMe || data.list.isManager}
-            <ReorderChip onFinalize={handleReorderFinalize} bind:reordering />
+            <ReorderChip disabled={isFiltered} onFinalize={handleReorderFinalize} bind:reordering />
             <ManageListChip onclick={() => goto(`${new URL(page.url).pathname}/manage`)} />
         {/if}
     </div>
@@ -348,6 +363,9 @@
         <p class="text-2xl">{$t("wishes.no-wishes-yet")}</p>
     </div>
 {:else}
+    {#if visibleItems.length === 0}
+        <p class="pt-4 text-center text-xl" data-testid="no-matches">{$t("wishes.no-matching-wishes")}</p>
+    {/if}
     <!-- items -->
     <div
         class={isTileView
@@ -357,7 +375,7 @@
         onconsider={handleDnd}
         onfinalize={handleDnd}
         use:dndZone={{
-            items,
+            items: visibleItems,
             flipDurationMs,
             dragDisabled: false,
             dropTargetClasses: ["preset-outlined-primary-500"],
@@ -366,7 +384,7 @@
     >
         <!-- Workaround for svelte-dnd not playing nicely with transitions -->
         {#if reordering}
-            {#each items as item (item.id)}
+            {#each visibleItems as item (item.id)}
                 <div animate:flip={{ duration: flipDurationMs }}>
                     <ItemCard
                         groupId={data.list.groupId}
@@ -388,7 +406,7 @@
                 </div>
             {/each}
         {:else}
-            {#each items as item (item.id)}
+            {#each visibleItems as item (item.id)}
                 <div
                     id="item-{item.id}-wrapper"
                     in:receive={{ key: item.id }}

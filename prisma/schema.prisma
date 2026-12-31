@@ -26,6 +26,7 @@ model User {
     lists               List[]
     preferredLanguage   String?
     managedLists        ListManager[]
+    tags                Tag[]
 
     @@map("user")
 }
@@ -135,9 +136,34 @@ model Item {
     createdById String
     lists       ListItem[]
     claims      ItemClaim[]
+    tags        ItemTag[]
 
     @@index([userId])
     @@map("items")
+}
+
+// Tags are specific to this fork. The "custom_" table names keep them clear of any tables upstream may add.
+model Tag {
+    id             String    @id @unique @default(cuid())
+    name           String
+    normalizedName String
+    owner          User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+    ownerId        String
+    items          ItemTag[]
+
+    @@unique([ownerId, normalizedName])
+    @@map("custom_tag")
+}
+
+model ItemTag {
+    item   Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+    itemId Int
+    tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+    tagId  String
+
+    @@id([itemId, tagId])
+    @@index([tagId])
+    @@map("custom_item_tag")
 }
 
 model ItemPrice {

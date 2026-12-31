@@ -21,8 +21,14 @@
         }
     });
 
+    async function clearItemFromUrl() {
+        const url = new URL(page.url);
+        url.searchParams.delete("item-id");
+        await goto(url, { replaceState: true, noScroll: true });
+    }
+
     async function closeDialog() {
-        await goto(page.url.pathname, { replaceState: true, noScroll: true });
+        await clearItemFromUrl();
         open = false;
     }
 
@@ -31,7 +37,7 @@
             open = true;
         } else {
             open = false;
-            await goto(page.url.pathname, { replaceState: true, noScroll: true });
+            await clearItemFromUrl();
         }
     };
 

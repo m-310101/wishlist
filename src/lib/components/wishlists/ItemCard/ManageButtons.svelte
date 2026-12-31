@@ -37,8 +37,11 @@
     };
 
     const handleEdit = () => {
+        const returnUrl = new URL(page.url);
+        returnUrl.searchParams.delete("item-id");
+        const params = new URLSearchParams({ redirectTo: returnUrl.pathname + returnUrl.search });
         onEdit?.();
-        goto(resolve("/items/[itemId]/edit", { itemId: item.id.toString() }) + `?redirectTo=${page.url.pathname}`, {
+        goto(resolve("/items/[itemId]/edit", { itemId: item.id.toString() }) + `?${params}`, {
             replaceState: true
         });
     };

@@ -13,6 +13,8 @@ export class ItemForm {
     private readonly uploadImageButton: Locator;
     private readonly imageUrlField: Locator;
     private readonly mostWantedCheckbox: Locator;
+    private readonly tagsField: Locator;
+    private readonly tagSuggestions: Locator;
     private readonly notesField: Locator;
     private readonly notesWriteTab: Locator;
     private readonly notesPreviewTab: Locator;
@@ -32,6 +34,8 @@ export class ItemForm {
         this.uploadImageButton = page.getByRole("button", { name: "Select File" });
         this.mostWantedCheckbox = page.getByLabel("Most wanted");
         this.imageUrlField = page.getByLabel("Image URL");
+        this.tagsField = page.getByRole("textbox", { name: "Tags" });
+        this.tagSuggestions = page.getByTestId("tag-suggestions");
         this.notesField = page.getByLabel("Notes");
         this.notesWriteTab = page.getByRole("tab", { name: "Write" });
         this.notesPreviewTab = page.getByRole("tab", { name: "Preview" });
@@ -97,6 +101,43 @@ export class ItemForm {
 
     async fillImageUrl(url: string) {
         await this.imageUrlField.fill(url);
+        return this;
+    }
+
+    async addTags(...tags: string[]) {
+        for (const tag of tags) {
+            await this.tagsField.fill(tag);
+            await this.tagsField.press("Enter");
+        }
+        return this;
+    }
+
+    async typeTag(tag: string) {
+        await this.tagsField.pressSequentially(tag);
+        return this;
+    }
+
+    async removeTag(tag: string) {
+        await this.page.getByRole("button", { name: `Remove ${tag}` }).click();
+        return this;
+    }
+
+    async pickSuggestedTag(tag: string) {
+        await this.tagSuggestions.getByRole("button", { name: `Add ${tag}` }).click();
+        return this;
+    }
+
+    async assertSuggestedTags(...tags: string[]) {
+        await expect(this.tagSuggestions.getByRole("button")).toHaveText(tags);
+        return this;
+    }
+
+    async assertTags(...tags: string[]) {
+        await expect(this.page.locator('input[type="hidden"][name="tags"]')).toHaveCount(tags.length);
+        const values = await this.page
+            .locator('input[type="hidden"][name="tags"]')
+            .evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+        expect(values).toEqual(tags);
         return this;
     }
 

@@ -3,6 +3,7 @@ import { BasePage } from "./base.page";
 import { ManageListPage } from "./manage-list.page";
 import { CreateItemPage } from "./create-item.page";
 import { ItemCard } from "../modules/item-card";
+import { Chip } from "../modules/chip";
 
 interface Props {
     id?: string;
@@ -21,6 +22,9 @@ export class ListPage extends BasePage {
     private readonly approvalsContainer: Locator;
     private readonly itemsContainer: Locator;
     private readonly noItemsText: Locator;
+    private readonly tagFilterChip: Chip;
+    private readonly searchField: Locator;
+    private readonly reorderButton: Locator;
 
     constructor(page: Page, props: Props) {
         const id = props.id ?? new URL(page.url()).pathname.split("/").at(-1);
@@ -34,6 +38,9 @@ export class ListPage extends BasePage {
         this.publicUrlLink = page.getByRole("link", { name: "Public URL" });
         this.createItemButton = page.getByRole("button", { name: "add item" });
         this.noItemsText = page.getByText("No wishes yet");
+        this.tagFilterChip = new Chip(page, "tag-filter");
+        this.searchField = page.getByTestId("item-search");
+        this.reorderButton = page.getByRole("button", { name: "Reorder" });
         this.approvalsContainer = page.getByTestId("approvals-container");
         this.itemsContainer = page.getByTestId("items-container");
     }
@@ -85,6 +92,31 @@ export class ListPage extends BasePage {
 
     async assertCreateItemNotAvailable() {
         await expect(this.createItemButton).not.toBeVisible();
+    }
+
+    /** Toggles the tags in the filter */
+    async filterTags(...tags: string[]) {
+        await this.tagFilterChip.open();
+        for (const tag of tags) {
+            await this.tagFilterChip.selectOption(tag);
+        }
+        await this.tagFilterChip.applyFilter();
+        return this;
+    }
+
+    async search(text: string) {
+        await this.searchField.fill(text);
+        return this;
+    }
+
+    async assertItemNames(...names: string[]) {
+        await expect(this.itemsContainer.locator("div.card").getByTestId("name")).toHaveText(names);
+        return this;
+    }
+
+    async assertReorderEnabled(enabled: boolean) {
+        await expect(this.reorderButton).toBeEnabled({ enabled });
+        return this;
     }
 
     async getItemAt(index: number) {

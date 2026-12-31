@@ -11,6 +11,7 @@ import { getAvailableLists, getById, getNextDisplayOrderForLists } from "$lib/se
 import { ItemEvent } from "$lib/events";
 import { getItemInclusions } from "$lib/server/items";
 import { requireLogin } from "$lib/server/auth";
+import { getOrCreateTags, getTagSuggestions } from "$lib/server/tags";
 import { extractFormData, getItemCreateSchema } from "$lib/server/validations";
 import z from "zod";
 import type { List, Prisma } from "$lib/generated/prisma/client";
@@ -45,6 +46,7 @@ export const load: PageServerLoad = async ({ params }) => {
     return {
         user,
         lists,
+        tagSuggestions: await getTagSuggestions(list.owner.id, user.id),
         list: {
             id: list.id,
             owner: {
@@ -79,7 +81,19 @@ export const actions: Actions = {
             z.treeifyError(form.error);
             return fail(400, { errors: z.flattenError(form.error).fieldErrors });
         }
-        const { url, imageUrl, image, name, price, currency, quantity, note, lists: listIds, mostWanted } = form.data;
+        const {
+            url,
+            imageUrl,
+            image,
+            name,
+            price,
+            currency,
+            quantity,
+            note,
+            tags,
+            lists: listIds,
+            mostWanted
+        } = form.data;
 
         let newImageFile: string | undefined | null;
         if (image && isValidImage(image)) {
@@ -132,6 +146,8 @@ export const actions: Actions = {
             })
         );
 
+        const tagIds = await getOrCreateTags(list.owner.id, tags);
+
         const item = await client.item.create({
             data: {
                 userId: list.owner.id,
@@ -143,6 +159,9 @@ export const actions: Actions = {
                 itemPriceId,
                 quantity,
                 mostWanted,
+                tags: {
+                    create: tagIds.map((tagId) => ({ tagId }))
+                },
                 lists: {
                     create: listItems
                 }

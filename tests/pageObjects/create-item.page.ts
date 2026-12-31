@@ -33,6 +33,11 @@ export class CreateItemPage extends BasePage {
         return this.itemForm;
     }
 
+    /** Submits without waiting for the toast, which is ambiguous when creating several items in a row */
+    async submit() {
+        await this.createButton.click();
+    }
+
     async create() {
         await this.createButton.click();
         await new Toast(this.page).waitForToastWithText("Item created");

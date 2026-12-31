@@ -1,4 +1,4 @@
-import type { ItemOnListDTO } from "$lib/dtos/item-dto";
+import type { ItemOnListDTO, TagDTO } from "$lib/dtos/item-dto";
 import type {
     Item,
     ListItem as PrismaListItem,
@@ -42,11 +42,12 @@ export interface FullItem extends Item {
     user: MinimalUser;
     lists: ListItem[];
     claims: ItemClaim[];
+    tags: { tag: TagDTO }[];
     _count: ItemCount;
 }
 
 export const toItemOnListDTO = (item: FullItem, listId: string) => {
-    const { lists, claims, _count, ...restOfItem } = item;
+    const { lists, claims, tags, _count, ...restOfItem } = item;
     const list = lists.find((l) => l.list.id === listId);
     if (!list) {
         throw new Error(`Couldn't find related list with id=${listId} on item with id=${item.id}`);
@@ -54,6 +55,7 @@ export const toItemOnListDTO = (item: FullItem, listId: string) => {
     return {
         ...restOfItem,
         ...list,
+        tags: tags.map(({ tag }) => tag),
         claims: claims.map((claim) => {
             if (claim.claimedBy) {
                 const { UserGroupMembership, ...user } = claim.claimedBy;

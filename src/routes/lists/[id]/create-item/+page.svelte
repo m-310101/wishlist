@@ -21,8 +21,10 @@
 
     let warningHidden = $state(false);
     let saving = $state(false);
+    let tags: string[] = $state([]);
 
     const clearFields = () => {
+        tags = [];
         const fieldIds = [
             "url",
             "name",
@@ -91,7 +93,9 @@
         item={itemData}
         lists={data.lists}
         {saving}
+        tagSuggestions={data.tagSuggestions}
         userId={data.user.id}
+        bind:tags
     />
 </form>
 

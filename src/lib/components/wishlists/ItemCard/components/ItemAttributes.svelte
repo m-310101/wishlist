@@ -115,6 +115,18 @@
     </span>
 </div>
 
+<!-- Tags -->
+{#if item.tags.length > 0}
+    <div class="grid flex-none grid-cols-[auto_1fr] items-center gap-2">
+        <iconify-icon icon="ion:pricetags"></iconify-icon>
+        <ul class="flex flex-wrap gap-1" aria-label={$t("wishes.tags")} data-testid="tags">
+            {#each item.tags as tag (tag.id)}
+                <li class="badge preset-tonal-primary max-w-full"><span class="truncate">{tag.name}</span></li>
+            {/each}
+        </ul>
+    </div>
+{/if}
+
 <!-- Notes -->
 {#if item.note}
     <div class="grid flex-none grid-cols-[auto_1fr] items-center gap-2">
