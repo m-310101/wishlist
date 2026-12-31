@@ -13,6 +13,7 @@ export class ItemForm {
     private readonly uploadImageButton: Locator;
     private readonly imageUrlField: Locator;
     private readonly mostWantedCheckbox: Locator;
+    private readonly brandField: Locator;
     private readonly tagsField: Locator;
     private readonly tagSuggestions: Locator;
     private readonly notesField: Locator;
@@ -34,6 +35,7 @@ export class ItemForm {
         this.uploadImageButton = page.getByRole("button", { name: "Select File" });
         this.mostWantedCheckbox = page.getByLabel("Most wanted");
         this.imageUrlField = page.getByLabel("Image URL");
+        this.brandField = page.locator("#brand");
         this.tagsField = page.getByRole("textbox", { name: "Tags" });
         this.tagSuggestions = page.getByTestId("tag-suggestions");
         this.notesField = page.getByLabel("Notes");
@@ -101,6 +103,23 @@ export class ItemForm {
 
     async fillImageUrl(url: string) {
         await this.imageUrlField.fill(url);
+        return this;
+    }
+
+    async fillBrand(brand: string) {
+        await this.brandField.fill(brand);
+        return this;
+    }
+
+    async assertBrand(brand: string) {
+        await expect(this.brandField).toHaveValue(brand);
+        return this;
+    }
+
+    async assertSuggestedBrands(...brands: string[]) {
+        const options = this.page.locator("#brand-suggestions option");
+        await expect(options).toHaveCount(brands.length);
+        expect(await options.evaluateAll((els) => els.map((el) => (el as HTMLOptionElement).value))).toEqual(brands);
         return this;
     }
 

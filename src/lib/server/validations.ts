@@ -3,7 +3,8 @@ import { init, meterLabel } from "$lib/zxcvbn";
 import { getConfig } from "./config";
 import { getFormatter } from "./i18n";
 import { getLocale } from "$lib/server/i18n";
-import { MAX_TAG_LENGTH, MAX_TAGS_PER_ITEM, uniqueTagNames } from "$lib/tags";
+import { MAX_BRAND_LENGTH } from "$lib/brands";
+import { cleanTagName, MAX_TAG_LENGTH, MAX_TAGS_PER_ITEM, uniqueTagNames } from "$lib/tags";
 
 export const loadLocale = async (locale_: string) => {
     try {
@@ -148,6 +149,7 @@ export const getItemCreateSchema = async () => {
         image: z.instanceof(File).optional(),
         mostWanted: z.coerce.boolean().default(false),
         note: z.string().optional(),
+        brand: z.string().transform(cleanTagName).pipe(z.string().max(MAX_BRAND_LENGTH)).optional(),
         // Empty fields are not submitted, so a missing value means the item has no tags
         tags: z
             .union([z.string(), z.array(z.string())])

@@ -11,9 +11,8 @@ export class ItemCard {
     private readonly image: Locator;
     private readonly price: Locator;
     private readonly quantity: Locator;
-    private readonly quantityDesired: Locator;
-    private readonly quantityClaimed: Locator;
     private readonly addedBy: Locator;
+    private readonly brand: Locator;
     private readonly tags: Locator;
     private readonly notes: Locator;
     private readonly editButton: Locator;
@@ -29,9 +28,8 @@ export class ItemCard {
         this.image = card.getByTestId("image");
         this.price = card.getByTestId("price");
         this.quantity = card.getByTestId("quantity");
-        this.quantityDesired = card.getByTestId("quantity-desired");
-        this.quantityClaimed = card.getByTestId("quantity-claimed");
         this.addedBy = card.getByTestId("added-by");
+        this.brand = card.getByTestId("brand");
         this.tags = card.getByTestId("tags").getByRole("listitem");
         this.notes = card.getByTestId("notes");
         this.editButton = card.getByRole("button", { name: "Edit" });
@@ -77,28 +75,56 @@ export class ItemCard {
         return this;
     }
 
-    async assertNoQuantity() {
-        await expect(this.quantityDesired).toHaveText("No limit");
+    async assertQuantityNotOnCard() {
+        await expect(this.quantity).toHaveCount(0);
         return this;
+    }
+
+    /** Quantities are only shown in the item's details, so open them for the assertion and close them again. */
+    private async inDetails(assertion: (details: Locator) => Promise<void>) {
+        // Not the name, which can be a link to the product
+        await this.addedBy.click();
+        const details = this.card.page().getByRole("dialog");
+        await expect(details.getByTestId("quantity")).toBeVisible();
+        await assertion(details);
+        await details.getByRole("button", { name: "Close" }).click();
+        await expect(details).toHaveCount(0);
+        await expect(this.card.page()).not.toHaveURL(/item-id=/);
+        return this;
+    }
+
+    async assertNoQuantity() {
+        return this.inDetails((details) => expect(details.getByTestId("quantity-desired")).toHaveText("No limit"));
     }
 
     async assertDesiredQuantity(quantity: number) {
-        await expect(this.quantityDesired).toHaveText(`${quantity} desired`);
-        return this;
+        return this.inDetails((details) =>
+            expect(details.getByTestId("quantity-desired")).toHaveText(`${quantity} desired`)
+        );
     }
 
     async assertClaimedQuantity(quantity: number) {
-        await expect(this.quantityClaimed).toHaveText(`${quantity} claimed`);
-        return this;
+        return this.inDetails((details) =>
+            expect(details.getByTestId("quantity-claimed")).toHaveText(`${quantity} claimed`)
+        );
     }
 
     async assertClaimedQuantityHidden() {
-        await expect(this.quantityClaimed).not.toBeVisible({ timeout: 100 });
-        return this;
+        return this.inDetails((details) => expect(details.getByTestId("quantity-claimed")).toHaveCount(0));
     }
 
     async assertAddedBy(addedBy: string) {
         await expect(this.addedBy).toHaveText(`Added by ${addedBy}`);
+        return this;
+    }
+
+    async assertBrand(brand: string) {
+        await expect(this.brand).toHaveText(brand);
+        return this;
+    }
+
+    async assertNoBrand() {
+        await expect(this.brand).toHaveCount(0);
         return this;
     }
 

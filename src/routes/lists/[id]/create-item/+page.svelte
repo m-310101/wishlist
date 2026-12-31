@@ -22,9 +22,11 @@
     let warningHidden = $state(false);
     let saving = $state(false);
     let tags: string[] = $state([]);
+    let brand = $state("");
 
     const clearFields = () => {
         tags = [];
+        brand = "";
         const fieldIds = [
             "url",
             "name",
@@ -88,6 +90,7 @@
     }}
 >
     <ItemForm
+        brandSuggestions={data.brandSuggestions}
         buttonText={$t("wishes.add-item")}
         currentList={data.list.id}
         item={itemData}
@@ -95,6 +98,7 @@
         {saving}
         tagSuggestions={data.tagSuggestions}
         userId={data.user.id}
+        bind:brand
         bind:tags
     />
 </form>

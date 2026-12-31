@@ -43,11 +43,12 @@ export interface FullItem extends Item {
     lists: ListItem[];
     claims: ItemClaim[];
     tags: { tag: TagDTO }[];
+    brand: { name: string } | null;
     _count: ItemCount;
 }
 
 export const toItemOnListDTO = (item: FullItem, listId: string) => {
-    const { lists, claims, tags, _count, ...restOfItem } = item;
+    const { lists, claims, tags, brand, _count, ...restOfItem } = item;
     const list = lists.find((l) => l.list.id === listId);
     if (!list) {
         throw new Error(`Couldn't find related list with id=${listId} on item with id=${item.id}`);
@@ -56,6 +57,7 @@ export const toItemOnListDTO = (item: FullItem, listId: string) => {
         ...restOfItem,
         ...list,
         tags: tags.map(({ tag }) => tag),
+        brand: brand?.name ?? null,
         claims: claims.map((claim) => {
             if (claim.claimedBy) {
                 const { UserGroupMembership, ...user } = claim.claimedBy;

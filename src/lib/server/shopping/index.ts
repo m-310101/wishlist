@@ -70,6 +70,8 @@ const toTitle = toRule(title, { removeSeparator: false });
 export default () => {
     const rules: ShoppingRuleSet = {
         brand: [
+            // First, because the rules below fail on pages without JSON-LD, which skips the remaining rules
+            ({ htmlDom: $ }) => $('[property="product:brand"], [property="og:brand"]').attr("content"),
             ({ htmlDom: $ }) => {
                 const jsonld = jsonLd($);
                 let brand = jsonld && jsonld.brand;
@@ -77,6 +79,10 @@ export default () => {
                     brand = brand.name;
                 }
                 return brand;
+            },
+            ({ htmlDom: $ }) => {
+                const brand = jsonLdGraphProduct($)?.brand;
+                return brand?.name ?? brand;
             }
         ],
         name: [

@@ -50,6 +50,7 @@ export interface ItemOnListDTO extends Item, ListItem {
     itemPrice: ItemPrice | null;
     user: MinimalUser;
     tags: TagDTO[];
+    brand: string | null;
     listCount: number;
     readonly claimedQuantity: number;
     readonly remainingQuantity: number;

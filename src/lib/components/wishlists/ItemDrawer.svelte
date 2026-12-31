@@ -55,9 +55,14 @@
                 class="md:rounded-b-container max-h-3/4 translate-x-0 rounded-b-none duration-250 {transitionIn} {transitionOut}"
             >
                 <div class="grid grid-cols-[1fr_auto] justify-between gap-2 pb-2">
-                    <Dialog.Title class="truncate text-xl font-bold text-wrap wrap-break-word md:text-2xl">
-                        {item.name}
-                    </Dialog.Title>
+                    <div class="min-w-0">
+                        <Dialog.Title class="truncate text-xl font-bold text-wrap wrap-break-word md:text-2xl">
+                            {item.name}
+                        </Dialog.Title>
+                        {#if item.brand}
+                            <p class="text-subtle wrap-anywhere" data-testid="brand">{item.brand}</p>
+                        {/if}
+                    </div>
                     <Dialog.CloseTrigger
                         class="preset-tonal-surface border-surface-500 btn-icon border"
                         aria-label={$t("a11y.close")}

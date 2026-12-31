@@ -16,6 +16,12 @@ export const itemTagSelection = {
     }
 } satisfies Prisma.Item$tagsArgs;
 
+export const itemBrandSelection = {
+    select: {
+        name: true
+    }
+} satisfies Prisma.Item$brandArgs;
+
 export const getItemInclusions = (listId?: string) => {
     return {
         lists: {
@@ -77,6 +83,7 @@ export const getItemInclusions = (listId?: string) => {
         },
         itemPrice: true,
         tags: itemTagSelection,
+        brand: itemBrandSelection,
         _count: {
             select: {
                 lists: true

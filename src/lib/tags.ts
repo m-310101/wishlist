@@ -7,6 +7,7 @@ export const TAG_SEARCH_PARAM = "tags";
 interface TaggedItem {
     name: string;
     tags: TagDTO[];
+    brand: string | null;
 }
 
 export const cleanTagName = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim();
@@ -44,14 +45,14 @@ const toSearchText = (text: string) =>
         .replace(/\p{Diacritic}/gu, "")
         .toLowerCase();
 
-/** Keeps items with any of the tags whose name or tags contain every word of the search */
+/** Keeps items with any of the tags whose name, brand or tags contain every word of the search */
 export const filterItems = <T extends TaggedItem>(items: T[], tagIds: string[], search: string) => {
     const words = toSearchText(search).split(/\s+/).filter(Boolean);
     if (tagIds.length === 0 && words.length === 0) return items;
 
     return items.filter((item) => {
         if (tagIds.length > 0 && !item.tags.some(({ id }) => tagIds.includes(id))) return false;
-        const text = toSearchText([item.name, ...item.tags.map(({ name }) => name)].join("\n"));
+        const text = toSearchText([item.name, item.brand ?? "", ...item.tags.map(({ name }) => name)].join("\n"));
         return words.every((word) => text.includes(word));
     });
 };

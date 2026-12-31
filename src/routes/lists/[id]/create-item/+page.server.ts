@@ -11,6 +11,7 @@ import { getAvailableLists, getById, getNextDisplayOrderForLists } from "$lib/se
 import { ItemEvent } from "$lib/events";
 import { getItemInclusions } from "$lib/server/items";
 import { requireLogin } from "$lib/server/auth";
+import { getBrandSuggestions } from "$lib/server/brands";
 import { getOrCreateTags, getTagSuggestions } from "$lib/server/tags";
 import { extractFormData, getItemCreateSchema } from "$lib/server/validations";
 import z from "zod";
@@ -46,6 +47,7 @@ export const load: PageServerLoad = async ({ params }) => {
     return {
         user,
         lists,
+        brandSuggestions: await getBrandSuggestions(list.owner.id, user.id),
         tagSuggestions: await getTagSuggestions(list.owner.id, user.id),
         list: {
             id: list.id,
@@ -91,6 +93,7 @@ export const actions: Actions = {
             quantity,
             note,
             tags,
+            brand,
             lists: listIds,
             mostWanted
         } = form.data;
@@ -159,6 +162,7 @@ export const actions: Actions = {
                 itemPriceId,
                 quantity,
                 mostWanted,
+                brand: brand ? { create: { name: brand } } : undefined,
                 tags: {
                     create: tagIds.map((tagId) => ({ tagId }))
                 },

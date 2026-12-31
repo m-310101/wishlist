@@ -5,7 +5,7 @@ import { toItemOnListDTO } from "$lib/dtos/item-mapper";
 import { requireLogin } from "$lib/server/auth";
 import { decodeMultiValueFilter } from "$lib/server/sort-filter-util";
 import { getConfig } from "$lib/server/config";
-import { itemTagSelection } from "$lib/server/items";
+import { itemBrandSelection, itemTagSelection } from "$lib/server/items";
 
 export const load: PageServerLoad = async ({ url, cookies }) => {
     const user = requireLogin();
@@ -107,6 +107,7 @@ export const load: PageServerLoad = async ({ url, cookies }) => {
             },
             itemPrice: true,
             tags: itemTagSelection,
+            brand: itemBrandSelection,
             _count: {
                 select: {
                     lists: true

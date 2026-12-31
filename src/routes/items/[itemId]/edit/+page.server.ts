@@ -7,9 +7,10 @@ import { itemEmitter } from "$lib/server/events/emitters";
 import { getMinorUnits } from "$lib/price-formatter";
 import { getFormatter, getLocale } from "$lib/server/i18n";
 import { ItemEvent } from "$lib/events";
-import { getItemInclusions, itemTagSelection } from "$lib/server/items";
+import { getItemInclusions, itemBrandSelection, itemTagSelection } from "$lib/server/items";
 import { getAvailableLists, getNextDisplayOrderForLists } from "$lib/server/list";
 import { requireLogin } from "$lib/server/auth";
+import { getBrandSuggestions } from "$lib/server/brands";
 import { getOrCreateTags, getTagSuggestions } from "$lib/server/tags";
 import { extractFormData, getItemUpdateSchema } from "$lib/server/validations";
 import z from "zod";
@@ -31,6 +32,7 @@ export const load: PageServerLoad = async ({ params }) => {
         include: {
             itemPrice: true,
             tags: itemTagSelection,
+            brand: itemBrandSelection,
             user: {
                 select: {
                     id: true,
@@ -69,6 +71,7 @@ export const load: PageServerLoad = async ({ params }) => {
         item: {
             ...item,
             tags: item.tags.map(({ tag }) => tag.name),
+            brand: item.brand?.name ?? null,
             lists: item.lists.map(({ list, addedById }) => ({
                 id: list.id,
                 canModify:
@@ -78,6 +81,7 @@ export const load: PageServerLoad = async ({ params }) => {
             }))
         },
         lists,
+        brandSuggestions: await getBrandSuggestions(item.userId, user.id),
         tagSuggestions: await getTagSuggestions(item.userId, user.id)
     };
 };
@@ -93,10 +97,12 @@ export const actions: Actions = {
         if (!form.success) {
             return fail(400, { errors: z.flattenError(form.error).fieldErrors });
         }
-        const { url, imageUrl, image, name, price, currency, quantity, note, tags, lists, mostWanted } = form.data;
+        const { url, imageUrl, image, name, price, currency, quantity, note, tags, brand, lists, mostWanted } =
+            form.data;
 
         const item = await client.item.findUniqueOrThrow({
             include: {
+                brand: itemBrandSelection,
                 user: {
                     select: {
                         id: true,
@@ -170,6 +176,11 @@ export const actions: Actions = {
                 itemPriceId,
                 quantity,
                 mostWanted,
+                brand: brand
+                    ? { upsert: { create: { name: brand }, update: { name: brand } } }
+                    : item.brand
+                      ? { delete: true }
+                      : undefined,
                 tags: {
                     deleteMany: {
                         tagId: {

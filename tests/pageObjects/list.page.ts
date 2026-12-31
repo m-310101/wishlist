@@ -104,6 +104,20 @@ export class ListPage extends BasePage {
         return this;
     }
 
+    async groupBy(option: "None" | "Brand") {
+        await this.page.getByTestId("group-by").getByText(option, { exact: true }).click();
+        return this;
+    }
+
+    async assertGroups(groups: Record<string, string[]>) {
+        const sections = this.itemsContainer.getByTestId("brand-group");
+        await expect(sections.getByRole("heading", { level: 2 })).toHaveText(Object.keys(groups));
+        for (const [index, names] of Object.values(groups).entries()) {
+            await expect(sections.nth(index).locator("div.card").getByTestId("name")).toHaveText(names);
+        }
+        return this;
+    }
+
     async search(text: string) {
         await this.searchField.fill(text);
         return this;

@@ -10,6 +10,7 @@
     import MarkdownEditor from "../MarkdownEditor.svelte";
     import FileUpload from "../FileUpload.svelte";
     import TagInput from "./TagInput.svelte";
+    import { MAX_BRAND_LENGTH } from "$lib/brands";
     import { toaster } from "../toaster";
 
     interface ListProps extends Pick<List, "id" | "name" | "public"> {
@@ -31,6 +32,8 @@
             usersLists: ListProps[];
             managedLists: ListProps[];
         };
+        brand?: string;
+        brandSuggestions?: string[];
         tags?: string[];
         tagSuggestions?: string[];
         currentList?: string;
@@ -43,6 +46,8 @@
         item = $bindable(),
         buttonText,
         lists: otherLists,
+        brand = $bindable(""),
+        brandSuggestions = [],
         tags = $bindable([]),
         tagSuggestions = [],
         currentList,
@@ -132,6 +137,10 @@
                             }
                         }
                     }
+                }
+
+                if (typeof newProductData.brand === "string" && newProductData.brand.trim()) {
+                    brand = newProductData.brand.trim().slice(0, MAX_BRAND_LENGTH);
                 }
 
                 if (newProductData.price) {
@@ -330,6 +339,28 @@
         </label>
         <span class="subtext">{$t("wishes.most-wanted-description")}</span>
     </div>
+
+    <label class="label col-span-full" for="brand">
+        <span>{$t("wishes.brand")}</span>
+        <input
+            id="brand"
+            name="brand"
+            class="input"
+            autocomplete="off"
+            list="brand-suggestions"
+            maxlength={MAX_BRAND_LENGTH}
+            type="text"
+            bind:value={brand}
+        />
+        <datalist id="brand-suggestions">
+            {#each brandSuggestions as suggestion (suggestion)}
+                <option value={suggestion}></option>
+            {/each}
+        </datalist>
+        {#if form?.errors?.brand}
+            <p class="text-invalid">{form.errors.brand[0]}</p>
+        {/if}
+    </label>
 
     <div class="col-span-full">
         <TagInput suggestions={tagSuggestions} bind:tags />

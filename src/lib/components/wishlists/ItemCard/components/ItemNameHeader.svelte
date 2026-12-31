@@ -24,3 +24,6 @@
         </span>
     {/if}
 </header>
+{#if item.brand}
+    <p class="text-subtle line-clamp-1 px-4 text-sm wrap-anywhere md:text-base" data-testid="brand">{item.brand}</p>
+{/if}

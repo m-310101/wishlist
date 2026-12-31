@@ -57,36 +57,38 @@
     </div>
 {/if}
 
-<!-- Quantity with fallback -->
-<div class="flex items-center gap-2" data-testid="quantity">
-    <iconify-icon icon="ion:gift"></iconify-icon>
-    <div class="flex flex-row flex-wrap items-end gap-x-2">
-        <span data-testid="quantity-desired">
-            {#if item.quantity}
-                {$t("wishes.quantity-desired", { values: { quantity: item.quantity } })}
-            {:else}
-                {$t("wishes.no-limit")}
-            {/if}
-        </span>
-        {#if user?.id !== item.userId || showClaimForOwner}
-            <span>·</span>
-            <span class="text-secondary-900-100 font-bold" data-testid="quantity-claimed">
-                {$t("wishes.quantity-claimed", { values: { quantity: item.claimedQuantity } })}
+<!-- Quantity and claims, only in the item's details to keep the cards compact -->
+{#if showDetail}
+    <div class="flex items-center gap-2" data-testid="quantity">
+        <iconify-icon icon="ion:gift"></iconify-icon>
+        <div class="flex flex-row flex-wrap items-end gap-x-2">
+            <span data-testid="quantity-desired">
+                {#if item.quantity}
+                    {$t("wishes.quantity-desired", { values: { quantity: item.quantity } })}
+                {:else}
+                    {$t("wishes.no-limit")}
+                {/if}
             </span>
-            {#if showDetail && item.claimedQuantity > 0}
-                <button class="subtext" onclick={() => (expandClaims = !expandClaims)}>
-                    <span>{expandClaims ? $t("wishes.hide-claims") : $t("wishes.show-claims")}</span>
-                    <iconify-icon
-                        class="text-xs"
-                        icon={expandClaims ? "ion:chevron-up" : "ion:chevron-down"}
-                    ></iconify-icon>
-                </button>
+            {#if user?.id !== item.userId || showClaimForOwner}
+                <span>·</span>
+                <span class="text-secondary-900-100 font-bold" data-testid="quantity-claimed">
+                    {$t("wishes.quantity-claimed", { values: { quantity: item.claimedQuantity } })}
+                </span>
+                {#if item.claimedQuantity > 0}
+                    <button class="subtext" onclick={() => (expandClaims = !expandClaims)}>
+                        <span>{expandClaims ? $t("wishes.hide-claims") : $t("wishes.show-claims")}</span>
+                        <iconify-icon
+                            class="text-xs"
+                            icon={expandClaims ? "ion:chevron-up" : "ion:chevron-down"}
+                        ></iconify-icon>
+                    </button>
+                {/if}
             {/if}
-        {/if}
+        </div>
     </div>
-</div>
-{#if item.claimedQuantity > 0 && showDetail && expandClaims}
-    <ClaimDetails {groupId} {item} {requireClaimEmail} showName={shouldShowClaimName} {user} />
+    {#if item.claimedQuantity > 0 && expandClaims}
+        <ClaimDetails {groupId} {item} {requireClaimEmail} showName={shouldShowClaimName} {user} />
+    {/if}
 {/if}
 
 <!-- Added by / For (claims page) -->

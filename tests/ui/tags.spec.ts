@@ -1,25 +1,8 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
+import { createItem, openFirstList } from "../helpers/items";
 import { UserMenu } from "../modules/user-menu";
 import { EditItemPage } from "../pageObjects/edit-item.page";
 import { ListPage } from "../pageObjects/list.page";
-import { ListsPage } from "../pageObjects/lists.page";
-
-const openFirstList = async (page: Page) => {
-    const listsPage = new ListsPage(page);
-    await listsPage.goto();
-    return listsPage.getListAt(0).then((list) => list.click());
-};
-
-const createItem = async (listPage: ListPage, name: string, ...tags: string[]) => {
-    const createItemPage = await listPage.createItem();
-    await createItemPage
-        .getForm()
-        .then((f) => f.fillName(name))
-        .then((f) => f.addTags(...tags));
-    await createItemPage.submit();
-    await listPage.waitForNavigate();
-};
 
 test("create and edit an item's tags", async ({ page }) => {
     const listPage = await openFirstList(page);
@@ -69,7 +52,7 @@ test("tag field keeps up with fast typing", async ({ page }) => {
 
 test("suggests tags already used", async ({ page }) => {
     const listPage = await openFirstList(page);
-    await createItem(listPage, "Novel", "Books", "Paper");
+    await createItem(listPage, { name: "Novel", tags: ["Books", "Paper"] });
 
     const createItemPage = await listPage.createItem();
     const form = await createItemPage.getForm();
@@ -107,10 +90,10 @@ test("create and add another starts without tags", async ({ page }) => {
 
 test("filter by tags", async ({ page }) => {
     const listPage = await openFirstList(page);
-    await createItem(listPage, "Novel", "Books");
-    await createItem(listPage, "Pan", "Kitchen");
-    await createItem(listPage, "Cookbook", "Books", "Kitchen");
-    await createItem(listPage, "Socks");
+    await createItem(listPage, { name: "Novel", tags: ["Books"] });
+    await createItem(listPage, { name: "Pan", tags: ["Kitchen"] });
+    await createItem(listPage, { name: "Cookbook", tags: ["Books", "Kitchen"] });
+    await createItem(listPage, { name: "Socks" });
     await listPage.assertReorderEnabled(true);
 
     await listPage.filterTags("Books");
@@ -142,9 +125,9 @@ test("filter by tags", async ({ page }) => {
 
 test("search names and tags", async ({ page }) => {
     const listPage = await openFirstList(page);
-    await createItem(listPage, "Café novel", "Books");
-    await createItem(listPage, "Pan", "Kitchen");
-    await createItem(listPage, "Cookbook", "Kitchen", "Books");
+    await createItem(listPage, { name: "Café novel", tags: ["Books"] });
+    await createItem(listPage, { name: "Pan", tags: ["Kitchen"] });
+    await createItem(listPage, { name: "Cookbook", tags: ["Kitchen", "Books"] });
 
     await listPage.search("cafe");
     await listPage.assertItemNames("Café novel");
@@ -167,8 +150,8 @@ test("search names and tags", async ({ page }) => {
 
 test("public lists show and filter tags", async ({ page, anonymousPage, userData }) => {
     const listPage = await openFirstList(page);
-    await createItem(listPage, "Novel", "Books");
-    await createItem(listPage, "Pan", "Kitchen");
+    await createItem(listPage, { name: "Novel", tags: ["Books"] });
+    await createItem(listPage, { name: "Pan", tags: ["Kitchen"] });
     await new UserMenu(page).manageGroup().then((p) => p.allowPublicLists());
     await listPage
         .goto()
@@ -184,8 +167,8 @@ test("public lists show and filter tags", async ({ page, anonymousPage, userData
 
 test("tag changes reach other viewers live", async ({ page, additionalPage, userData }) => {
     const listPage = await openFirstList(page);
-    await createItem(listPage, "Novel", "Books");
-    await createItem(listPage, "Pan", "Kitchen");
+    await createItem(listPage, { name: "Novel", tags: ["Books"] });
+    await createItem(listPage, { name: "Pan", tags: ["Kitchen"] });
 
     const viewerPage = new ListPage(additionalPage, { id: listPage.getId(), name: `${userData.name}'s Wishes` });
     await additionalPage.goto(listPage.getUrl());
@@ -202,7 +185,7 @@ test("tag changes reach other viewers live", async ({ page, additionalPage, user
 
 test("suggestions never reveal tags other people used", async ({ page, additionalPage, userData }) => {
     const listPage = await openFirstList(page);
-    await createItem(listPage, "Novel", "Private");
+    await createItem(listPage, { name: "Novel", tags: ["Private"] });
 
     const otherPage = new ListPage(additionalPage, { id: listPage.getId(), name: `${userData.name}'s Wishes` });
     await additionalPage.goto(listPage.getUrl());

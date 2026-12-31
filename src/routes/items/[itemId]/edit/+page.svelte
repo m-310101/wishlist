@@ -33,6 +33,8 @@
         }}
     >
         <ItemForm
+            brand={data.item.brand ?? ""}
+            brandSuggestions={data.brandSuggestions}
             buttonText={$t("general.save")}
             item={data.item}
             lists={data.lists}

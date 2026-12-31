@@ -11,6 +11,7 @@
     import { isInstalled } from "$lib/stores/is-installed";
     import empty from "$lib/assets/no_wishes.svg";
     import ItemSearch from "$lib/components/wishlists/ItemSearch.svelte";
+    import GroupByBrand from "$lib/components/wishlists/chips/GroupByBrand.svelte";
     import TagFilterChip from "$lib/components/wishlists/chips/TagFilterChip.svelte";
     import SortBy from "$lib/components/wishlists/chips/SortBy.svelte";
     import { hash, hashItems, viewedItems } from "$lib/stores/viewed-items";
@@ -29,6 +30,7 @@
     import type { ActionReturn } from "svelte/action";
     import { toaster } from "$lib/components/toaster";
     import { itemSorter } from "$lib/comparators";
+    import { GROUP_SEARCH_PARAM, groupByBrand } from "$lib/brands";
     import { collectTags, filterItems, getSelectedTagIds } from "$lib/tags";
 
     const { data }: PageProps = $props();
@@ -43,8 +45,10 @@
     let search = $state("");
     let availableTags = $derived(collectTags(items, getLocale() || defaultLang.code));
     let selectedTagIds = $derived(getSelectedTagIds(page.url.searchParams, availableTags));
-    // Reordering saves the position of every item, so it needs the full list
-    let isFiltered = $derived(selectedTagIds.length > 0 || search.trim() !== "");
+    let hasBrands = $derived(items.some((item) => item.brand));
+    let isGrouped = $derived(hasBrands && page.url.searchParams.get(GROUP_SEARCH_PARAM) === "brand");
+    // Reordering saves the position of every item, so it needs the full list in its saved order
+    let canReorder = $derived(selectedTagIds.length === 0 && search.trim() === "" && !isGrouped);
     let visibleItems = $derived(filterItems(items, selectedTagIds, search));
     let listName = $derived.by(() => {
         if (data.list.name) {
@@ -294,6 +298,9 @@
                 <TagFilterChip tags={availableTags} />
             {/if}
             <ItemSearch bind:search />
+            {#if hasBrands}
+                <GroupByBrand {isGrouped} />
+            {/if}
         {/if}
     </div>
     <div class="flex flex-row flex-wrap items-end gap-2">
@@ -301,7 +308,7 @@
             <ListViewModeChip {isTileView} />
         {/if}
         {#if data.list.owner.isMe || data.list.isManager}
-            <ReorderChip disabled={isFiltered} onFinalize={handleReorderFinalize} bind:reordering />
+            <ReorderChip disabled={!canReorder} onFinalize={handleReorderFinalize} bind:reordering />
             <ManageListChip onclick={() => goto(`${new URL(page.url).pathname}/manage`)} />
         {/if}
     </div>
@@ -357,6 +364,23 @@
     </div>
 {/if}
 
+{#snippet itemCard(item: ItemOnListDTO)}
+    <ItemCard
+        groupId={data.list.groupId}
+        isSelfClaimable={data.list.isSelfClaimable}
+        {isTileView}
+        {item}
+        onPublicList={!data.loggedInUser && data.list.public}
+        requireClaimEmail={data.requireClaimEmail}
+        showClaimForOwner={data.showClaimForOwner}
+        showClaimedName={data.showClaimedName}
+        showNameAcrossGroups={data.showNameAcrossGroups}
+        showPublicClaimName={data.showPublicClaimName}
+        user={data.loggedInUser}
+        userCanManage={data.list.isManager}
+    />
+{/snippet}
+
 {#if items.length === 0}
     <div class="flex flex-col items-center justify-center space-y-4 pt-2">
         <img class="w-3/4 md:w-1/3" alt={$t("a11y.two-people-looking-in-an-empty-box")} src={empty} />
@@ -367,70 +391,76 @@
         <p class="pt-4 text-center text-xl" data-testid="no-matches">{$t("wishes.no-matching-wishes")}</p>
     {/if}
     <!-- items -->
-    <div
-        class={isTileView
-            ? "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
-            : "flex flex-col space-y-4"}
-        data-testid="items-container"
-        onconsider={handleDnd}
-        onfinalize={handleDnd}
-        use:dndZone={{
-            items: visibleItems,
-            flipDurationMs,
-            dragDisabled: false,
-            dropTargetClasses: ["preset-outlined-primary-500"],
-            dropTargetStyle: {}
-        }}
-    >
-        <!-- Workaround for svelte-dnd not playing nicely with transitions -->
-        {#if reordering}
-            {#each visibleItems as item (item.id)}
-                <div animate:flip={{ duration: flipDurationMs }}>
-                    <ItemCard
-                        groupId={data.list.groupId}
-                        {isTileView}
-                        {item}
-                        onDecreasePriority={handleDecreasePriority}
-                        onIncreasePriority={handleIncreasePriority}
-                        onPriorityChange={handlePriorityInput}
-                        onPublicList={!data.loggedInUser && data.list.public}
-                        reorderActions
-                        requireClaimEmail={data.requireClaimEmail}
-                        showClaimForOwner={data.showClaimForOwner}
-                        showClaimedName={data.showClaimedName}
-                        showNameAcrossGroups={data.showNameAcrossGroups}
-                        showPublicClaimName={data.showPublicClaimName}
-                        user={data.loggedInUser}
-                        userCanManage={data.list.isManager}
-                    />
-                </div>
+    {#if isGrouped}
+        <div class="flex flex-col space-y-6" data-testid="items-container">
+            {#each groupByBrand(visibleItems, getLocale() || defaultLang.code) as group (group.key)}
+                <section class="flex flex-col space-y-2" data-testid="brand-group">
+                    <h2 class="text-xl font-bold wrap-anywhere">{group.name ?? $t("wishes.no-brand")}</h2>
+                    <div
+                        class={isTileView
+                            ? "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+                            : "flex flex-col space-y-4"}
+                    >
+                        {#each group.items as item (item.id)}
+                            <div>{@render itemCard(item)}</div>
+                        {/each}
+                    </div>
+                </section>
             {/each}
-        {:else}
-            {#each visibleItems as item (item.id)}
-                <div
-                    id="item-{item.id}-wrapper"
-                    in:receive={{ key: item.id }}
-                    out:send={{ key: item.id }}
-                    animate:flip={{ duration: flipDurationMs }}
-                >
-                    <ItemCard
-                        groupId={data.list.groupId}
-                        isSelfClaimable={data.list.isSelfClaimable}
-                        {isTileView}
-                        {item}
-                        onPublicList={!data.loggedInUser && data.list.public}
-                        requireClaimEmail={data.requireClaimEmail}
-                        showClaimForOwner={data.showClaimForOwner}
-                        showClaimedName={data.showClaimedName}
-                        showNameAcrossGroups={data.showNameAcrossGroups}
-                        showPublicClaimName={data.showPublicClaimName}
-                        user={data.loggedInUser}
-                        userCanManage={data.list.isManager}
-                    />
-                </div>
-            {/each}
-        {/if}
-    </div>
+        </div>
+    {:else}
+        <div
+            class={isTileView
+                ? "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+                : "flex flex-col space-y-4"}
+            data-testid="items-container"
+            onconsider={handleDnd}
+            onfinalize={handleDnd}
+            use:dndZone={{
+                items: visibleItems,
+                flipDurationMs,
+                dragDisabled: false,
+                dropTargetClasses: ["preset-outlined-primary-500"],
+                dropTargetStyle: {}
+            }}
+        >
+            <!-- Workaround for svelte-dnd not playing nicely with transitions -->
+            {#if reordering}
+                {#each visibleItems as item (item.id)}
+                    <div animate:flip={{ duration: flipDurationMs }}>
+                        <ItemCard
+                            groupId={data.list.groupId}
+                            {isTileView}
+                            {item}
+                            onDecreasePriority={handleDecreasePriority}
+                            onIncreasePriority={handleIncreasePriority}
+                            onPriorityChange={handlePriorityInput}
+                            onPublicList={!data.loggedInUser && data.list.public}
+                            reorderActions
+                            requireClaimEmail={data.requireClaimEmail}
+                            showClaimForOwner={data.showClaimForOwner}
+                            showClaimedName={data.showClaimedName}
+                            showNameAcrossGroups={data.showNameAcrossGroups}
+                            showPublicClaimName={data.showPublicClaimName}
+                            user={data.loggedInUser}
+                            userCanManage={data.list.isManager}
+                        />
+                    </div>
+                {/each}
+            {:else}
+                {#each visibleItems as item (item.id)}
+                    <div
+                        id="item-{item.id}-wrapper"
+                        in:receive={{ key: item.id }}
+                        out:send={{ key: item.id }}
+                        animate:flip={{ duration: flipDurationMs }}
+                    >
+                        {@render itemCard(item)}
+                    </div>
+                {/each}
+            {/if}
+        </div>
+    {/if}
 
     <!-- spacer -->
     <footer class="print:hidden">

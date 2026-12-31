@@ -137,12 +137,13 @@ model Item {
     lists       ListItem[]
     claims      ItemClaim[]
     tags        ItemTag[]
+    brand       ItemBrand?
 
     @@index([userId])
     @@map("items")
 }
 
-// Tags are specific to this fork. The "custom_" table names keep them clear of any tables upstream may add.
+// Tags and brands are specific to this fork. The "custom_" table names keep them clear of any tables upstream may add.
 model Tag {
     id             String    @id @unique @default(cuid())
     name           String
@@ -164,6 +165,15 @@ model ItemTag {
     @@id([itemId, tagId])
     @@index([tagId])
     @@map("custom_item_tag")
+}
+
+// Not a column on items: upstream migrations that rebuild that table would drop it. No row means no brand.
+model ItemBrand {
+    item   Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+    itemId Int    @id
+    name   String
+
+    @@map("custom_item_brand")
 }
 
 model ItemPrice {
